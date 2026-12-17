@@ -1,0 +1,26 @@
+{
+  "game": "default",
+  "match": [],
+  "notes": "Used for every game without its own preset.",
+  "controls": [
+    { "cmd": "LSPAD", "label": "Left stick", "left": 4, "w": 300, "top": 132, "bottom": 0, "floating": true },
+    { "cmd": "RSPAD", "label": "Right stick", "right": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "sensitivity": 0.8 },
+
+    { "cmd": "LT", "label": "LT", "left": 14, "top": 22, "w": 70, "h": 50 },
+    { "cmd": "LB", "label": "LB", "left": 38, "top": 78, "w": 70, "h": 48 },
+    { "cmd": "RT", "label": "RT", "right": 14, "top": 22, "w": 70, "h": 50 },
+    { "cmd": "RB", "label": "RB", "right": 38, "top": 78, "w": 70, "h": 48 },
+
+    { "cmd": "OSCY", "label": "Y", "right": 106, "bottom": 116, "d": 62 },
+    { "cmd": "OSCX", "label": "X", "right": 162, "bottom": 60, "d": 62 },
+    { "cmd": "OSCB", "label": "B", "right": 50, "bottom": 60, "d": 62 },
+    { "cmd": "OSCA", "label": "A", "right": 106, "bottom": 4, "d": 62 },
+
+    { "cmd": "DPAD", "label": "D-pad", "left": 310, "bottom": 4, "w": 96, "h": 96 },
+    { "cmd": "OSCL3", "label": "L3", "left": 120, "top": 84, "d": 36 },
+    { "cmd": "OSCR3", "label": "R3", "right": 120, "top": 84, "d": 36 },
+    { "cmd": "OSCBACK", "label": "Back", "left": 120, "top": 6, "w": 52, "h": 28, "alpha": 0.3 },
+    { "cmd": "OSCSTART", "label": "Start", "right": 120, "top": 6, "w": 52, "h": 28, "alpha": 0.3 },
+    { "cmd": "TOOLBOX", "label": "Menu", "right": 180, "top": 6, "w": 52, "h": 28, "alpha": 0.3 }
+  ]
+}

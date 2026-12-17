@@ -2984,6 +2984,8 @@ static NSMutableSet* hostList;
     return @[];
 #else
     NSMutableArray<UIBarButtonItem *> *items = [VLBarButtonItems(_helpButton, _addHostButton) mutableCopy];
+    [items addObject:[[UIBarButtonItem alloc] initWithTitle:@"Debug" style:UIBarButtonItemStylePlain
+                                                     target:self action:@selector(showPocketBoxDebug)]];
     if ([GenericUtils hasTappedUSBWiredStreamingButton] && !_wiredStreamingTipVisible &&
         [USBStreamTunnel detectedHosts].count == 0) return items;
     if (!_usbHostsButton) {
@@ -3005,6 +3007,10 @@ static NSMutableSet* hostList;
 }
 
 #if !TARGET_OS_TV
+- (void)showPocketBoxDebug {
+    [PocketBoxDebugViewController presentFrom:self];
+}
+
 - (void)showWiredStreamingTip {
     _wiredStreamingTipVisible = YES;
     __weak typeof(self) weakSelf = self;

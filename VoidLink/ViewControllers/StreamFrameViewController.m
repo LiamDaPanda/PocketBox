@@ -1227,6 +1227,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [_spinner startAnimating];
     _spinner.center = CGPointMake(self.view.frame.size.width / 2, self.view.frame.size.height / 2 - _stageLabel.frame.size.height - _spinner.frame.size.height);
     
+#if !TARGET_OS_TV
+    [PocketBoxLayouts selectForGame:self.streamConfig.appName];
+#endif
     _oscProfile = [[OSCProfilesManager sharedManager:CGRectZero] getSelectedProfile];
     
     _controllerSupport = [[ControllerSupport alloc] initWithConfig:self.streamConfig delegate:self];
@@ -2186,7 +2189,19 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)disconnectRemoteSession {
     Log(LOG_I, @"Settings view disconnect the session in stream view");
-    [self returnToMainFrame];
+    // PocketBox: leaving the stream also closes the game on the PC
+    [self disconnectAndQuitApp];
+}
+
+// Live fps, latency and decoder text for the debug screen; nil when nothing is streaming.
+- (NSString *)pocketBoxStats {
+    return _streamConnected ? [_streamMan getStatsOverlayText:0] : nil;
+}
+
+- (void)openDebugScreen {
+#if !TARGET_OS_TV
+    [PocketBoxDebugViewController presentFrom:self];
+#endif
 }
 
 - (void)disconnectAndQuitApp{

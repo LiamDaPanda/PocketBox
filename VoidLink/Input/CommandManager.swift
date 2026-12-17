@@ -183,11 +183,13 @@ import UIKit
         "HOSTFILECOPY",
         "SENDFILES",
         "GAMEPADOVERLAY",
-        "PUSHTOTALK"
+        "PUSHTOTALK",
+        "TURBOA", "TURBOB", "TURBOX", "TURBOY"
     ]
     
     @objc public static let freeModeFunctionalButtons: [String] = [
-        "PUSHTOTALK"
+        "PUSHTOTALK",
+        "TURBOA", "TURBOB", "TURBOX", "TURBOY"
     ]
     
     @objc public static let functionalTouchPadCmds: [String] = [

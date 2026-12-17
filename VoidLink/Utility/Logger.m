@@ -53,6 +53,7 @@ void LogTagv(LogLevel level, NSString* tag, NSString* fmt, va_list args) {
     NSString *message = [[NSString alloc] initWithFormat:prefixedString arguments:copy];
     va_end(copy);
 #if !TARGET_OS_TV
+    [PocketBoxLog add:message];
     // if ([message containsString:@"[ET"]) [VLEasyTierStabilityLog recordMessage:message];
 #endif
     NSLog(@"%@", message);

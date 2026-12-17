@@ -401,6 +401,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     @objc public static func clearMappings() {
         visibilityHelperStop()
+        turboOn.removeAll()
         mapping.removeAll()
     }
     @objc public static var unfoldedExclusiveFolderSequence:Int16 = -1
@@ -1175,7 +1176,34 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     // ======================================================================================================
+    // PocketBox: TURBOA/B/X/Y buttons switch rapid fire on or off for the matching face button.
+    private static let turboTargets = ["TURBOA": "OSCA", "TURBOB": "OSCB", "TURBOX": "OSCX", "TURBOY": "OSCY"]
+    private static var turboOn: Set<String> = []
+    private static let turboIntervalMs = 80 // 40 ms down, 40 ms up: long enough for a game that reads input at 30 fps
+    private var isTurboActive: Bool {
+        comboButtonStrings.count == 1 && Self.turboOn.contains(comboButtonStrings[0])
+    }
+    private var isTurboSwitchOn: Bool {
+        Self.turboTargets[functionalButtonString].map { Self.turboOn.contains($0) } ?? false
+    }
+
+    private func toggleTurbo() {
+        guard let target = Self.turboTargets[functionalButtonString] else { return }
+        if Self.turboOn.remove(target) == nil { Self.turboOn.insert(target) }
+        accessibilityValue = isTurboSwitchOn ? "on" : "off"
+    }
+
     @objc public func setupAutoTapTimer() {
+        if self.widgetType == WidgetTypeEnum.button, autoTapInterval < OnScreenWidgetView.MinAutotapInterval,
+           comboButtonStrings.count == 1, Self.turboTargets.values.contains(comboButtonStrings[0]) {
+            let interval = 0.001 * Double(Self.turboIntervalMs)
+            self.autoTapTimer = SafeTimer(interval: interval) { [weak self] in
+                DispatchQueue.main.async {
+                    self?.handleButtonDown()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + interval / 2) { self?.handleButtonUp() }
+                }
+            }
+        }
         if self.widgetType == WidgetTypeEnum.button, autoTapInterval >= OnScreenWidgetView.MinAutotapInterval {
             self.autoTapTimer = SafeTimer(interval:0.001 * Double(autoTapInterval)) {
                 // print("timer instance \(Unmanaged.passUnretained(self.autoTapTimer!).toOpaque()), \(CACurrentMediaTime())")
@@ -1883,16 +1911,19 @@ protocol MagnifierOnboardingProbe: AnyObject {
             self.denormalizedHeightFactor = widgetSize.height/baselineHeightLargeSquare;
         }
         
+        // PocketBox: small buttons get small insets, so that action names stay readable
+        let labelInset = CGSize(width: min(self.shape == "round" ? 13 : 10, autoDockOriginalBoundsSize.width * 0.11),
+                                height: min(8, autoDockOriginalBoundsSize.height * 0.08))
         sizingConstraints.append(contentsOf: self.shape == "round" ? [
-            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: 13), // set up label size contrain within UIView
-            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -13),
+            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: labelInset.width), // set up label size contrain within UIView
+            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -labelInset.width),
             labelStackView.centerXAnchor.constraint(equalTo: centerXAnchor),
             labelStackView.centerYAnchor.constraint(equalTo: centerYAnchor),]
             : [
-            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: 10), // set up label size contrain within UIView
-            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -10),
-            labelStackView.topAnchor.constraint(greaterThanOrEqualTo: self.topAnchor, constant: 8), // set up label size contrain within UIView
-            labelStackView.bottomAnchor.constraint(lessThanOrEqualTo: self.bottomAnchor, constant: -8),
+            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: labelInset.width), // set up label size contrain within UIView
+            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -labelInset.width),
+            labelStackView.topAnchor.constraint(greaterThanOrEqualTo: self.topAnchor, constant: labelInset.height), // set up label size contrain within UIView
+            labelStackView.bottomAnchor.constraint(lessThanOrEqualTo: self.bottomAnchor, constant: -labelInset.height),
             labelStackView.centerXAnchor.constraint(equalTo: centerXAnchor),
             labelStackView.centerYAnchor.constraint(equalTo: centerYAnchor),])
         
@@ -1983,6 +2014,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         var text = self.widgetLabel.contains("#") ? "\(self.widgetLabel.split(separator: "#").first ?? "")" : LocalizationHelper.localizedString(forKey: self.widgetLabel)
         let isPartOfWidgetKeyboard = OnScreenWidgetView.mapping[self.parentSequence]?.widgetLabel == "=widgetKeyboard"
         text = isPartOfWidgetKeyboard ? localizedKeyLabel(text) : text
+        if let caption = captionLabelText { text = String(widgetLabel.dropLast(caption.count + 1)) }
 
         if !OnScreenWidgetView.editMode, self.widgetType == .touchPad, !self.hasTemporaryLabel {
             text = ""
@@ -2038,8 +2070,20 @@ protocol MagnifierOnboardingProbe: AnyObject {
         setupCmdLabel()
     }
     
+    /// PocketBox: the label "Light|X" shows "Light" with a small "X" below it.
+    private var captionLabelText: String? {
+        guard widgetType == .button, let bar = widgetLabel.lastIndex(of: "|"), bar != widgetLabel.startIndex else { return nil }
+        let caption = String(widgetLabel[widgetLabel.index(after: bar)...])
+        return caption.isEmpty ? nil : caption
+    }
+
     @objc func setupCmdLabel() {
         setupLabelFonts()
+        if let caption = captionLabelText {
+            cmdLabel.attributedText = NSAttributedString(string: caption, attributes: [.foregroundColor: visibilityHelperLabelColor])
+            cmdLabel.isHidden = false
+            return
+        }
         guard canShowCmdLabel else {
             cmdLabel.isHidden = true
             return
@@ -2640,7 +2684,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     //==== Button widget tap down=============================================
     private func handleTapDownOrSlidein() {
         if self.isHidden {return}
-        if autoTapInterval < OnScreenWidgetView.MinAutotapInterval {
+        if autoTapInterval < OnScreenWidgetView.MinAutotapInterval && !isTurboActive {
             handleButtonDown()
         }
         else{
@@ -2652,6 +2696,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private func handleFingerUpOrSlideout(leaveNonSkillButtonAlone: Bool = false, event: UIEvent? = nil) {
         if self.isHidden {return}
         if autoTapInterval < OnScreenWidgetView.MinAutotapInterval {
+            self.autoTapTimer?.pause() // turbo may have been switched off while the button was held
             handleButtonUp(leaveNonSkillButtonAlone:leaveNonSkillButtonAlone, event:event)
         }
         else{
@@ -2809,7 +2854,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            if !OnScreenWidgetView.isTweakingHighlight {buttonDownVisualEffectLayer.isHidden = true}
+            if !OnScreenWidgetView.isTweakingHighlight {buttonDownVisualEffectLayer.isHidden = !isTurboSwitchOn}
             CATransaction.commit()
         }
     }
@@ -3498,6 +3543,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
             
             if touches.count == 1 {
+                if isDisplacementBasedStickPad, vibrationOn { performVibrationFeedback() }
                 switch self.touchPadString {
                 case "LSPAD":
                     self.hasTrackPoint = touchPointAnchored || widgetType == .button
@@ -4268,6 +4314,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private func handleFunctionalButtonDown(){
         if autoDockIsDocked {return}
         switch self.functionalButtonString {
+        case "TURBOA", "TURBOB", "TURBOX", "TURBOY":
+            toggleTurbo()
         case "FOLDER":
             if self.buttonMode != .slideAndHold {break}
             // GenericUtils.handleSlideAndHoldFolderButtonTip(in: self.parentViewController)

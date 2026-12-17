@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Check layouts
+        run: python3 scripts/check_layouts.py && python3 host/register_games.py --test
       - name: Build (unsigned)
         run: |
           set -o pipefail

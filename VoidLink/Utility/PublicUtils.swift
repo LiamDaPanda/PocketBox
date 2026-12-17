@@ -556,11 +556,13 @@ import StoreKit
         
         settings.asyncFrameDequeue = true
 
-        if maximumFPS > 110 {
-            settings.framerate = 120
-        } else if maximumFPS < 65 {
-            settings.framerate = 60
-        }
+        // PocketBox: the PC renders 720p60 games, so stream 16:9 720p at 60 fps
+        _ = maximumFPS
+        settings.framerate = 60
+        settings.resolutionSelected = 0
+        settings.width = 1280
+        settings.height = 720
+        settings.bitrate = 15000
 
         settings.onscreenControls = NSNumber(value: OnScreenControlsLevel.custom.rawValue)
         settings.pencilTickIntervalUs = 1750

@@ -1,0 +1,28 @@
+{
+  "game": "Dante's Inferno",
+  "match": ["dante's inferno", "dantes inferno"],
+  "notes": "Names follow the Xbox 360 manual. 'left', 'right', 'top', 'bottom' are edge distances in points on a 390 pt high screen. The home indicator is added to 'bottom' automatically. Keep controls at side distance 50 or more between y 92 and y 301 (camera cutout).",
+  "controls": [
+    { "cmd": "LSPAD", "label": "Move", "left": 4, "w": 380, "top": 132, "bottom": 0, "floating": true },
+    { "cmd": "RSPAD", "label": "Dodge", "right": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "sensitivity": 1.1 },
+
+    { "cmd": "LT", "label": "Block|LT", "left": 14, "top": 22, "w": 70, "h": 50 },
+    { "cmd": "LB", "label": "Magic|LB", "left": 38, "top": 78, "w": 70, "h": 48 },
+    { "cmd": "RT", "label": "Grab|RT", "right": 14, "top": 22, "w": 70, "h": 50 },
+    { "cmd": "RB", "label": "Use|RB", "right": 38, "top": 78, "w": 70, "h": 48 },
+
+    { "cmd": "OSCY", "label": "Heavy|Y", "right": 106, "bottom": 116, "d": 62 },
+    { "cmd": "OSCX", "label": "Light|X", "right": 162, "bottom": 60, "d": 62 },
+    { "cmd": "OSCB", "label": "Cross|B", "right": 50, "bottom": 60, "d": 62 },
+    { "cmd": "OSCA", "label": "Jump|A", "right": 106, "bottom": 4, "d": 62 },
+
+    { "cmd": "TURBOX", "label": "⚡X", "right": 177, "bottom": 131, "d": 32 },
+    { "cmd": "TURBOY", "label": "⚡Y", "right": 65, "bottom": 131, "d": 32 },
+    { "cmd": "TURBOB", "label": "⚡B", "right": 65, "bottom": 19, "d": 32 },
+    { "cmd": "TURBOA", "label": "⚡A", "right": 177, "bottom": 19, "d": 32 },
+
+    { "cmd": "OSCBACK", "label": "Back", "left": 120, "top": 6, "w": 52, "h": 28, "alpha": 0.3 },
+    { "cmd": "OSCSTART", "label": "Start", "right": 120, "top": 6, "w": 52, "h": 28, "alpha": 0.3 },
+    { "cmd": "TOOLBOX", "label": "Menu", "right": 180, "top": 6, "w": 52, "h": 28, "alpha": 0.3 }
+  ]
+}

@@ -49,12 +49,13 @@ void LogTag(LogLevel level, NSString* tag, NSString* fmt, ...);
 
 #endif
 
-// Disable all logging in release mode for performance
+// PocketBox: release builds keep info and above for the in-app debug screen.
 #ifdef DEBUG
     #define Log(level, fmt, ...) \
         LogTag(level, NULL, fmt, ##__VA_ARGS__)
 #else
-    #define Log(level, fmt, ...) do {} while(0)
+    #define Log(level, fmt, ...) \
+        do { if ((level) >= LOG_I) LogTag(level, NULL, fmt, ##__VA_ARGS__); } while(0)
 #endif
 
 // FrameQueue log helpers FQLog() is a no-op unless FRAME_QUEUE_VERBOSE is defined

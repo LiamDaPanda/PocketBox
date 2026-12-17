@@ -14,3 +14,4 @@ build-home/
 *.xccheckout
 
 /AGENTS.md
+__pycache__/

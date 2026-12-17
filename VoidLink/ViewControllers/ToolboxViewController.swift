@@ -15,6 +15,7 @@ import UIKit
     @objc optional func enterPip()
     @objc optional func toggleStatsOverlay()
     @objc optional func disconnectAndQuitApp()
+    @objc optional func openDebugScreen()
 }
 
 #if os(tvOS)
@@ -73,7 +74,7 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
     private var toolbarButtonConstraints: [NSLayoutConstraint] = []
     private var pendingTransitionSize: CGSize?
 
-    @objc public var specialEntries: NSMutableArray = ["widgetSwitchTool", "widgetLayoutTool", "bringUpSoftKeyboard", "enterPip", "sendClipboardFiles", "toggleClipboardFileSync", "toggleStatsOverlay", "disconnectAndQuitApp"]
+    @objc public var specialEntries: NSMutableArray = ["widgetSwitchTool", "widgetLayoutTool", "bringUpSoftKeyboard", "enterPip", "sendClipboardFiles", "toggleClipboardFileSync", "toggleStatsOverlay", "debugScreen", "disconnectAndQuitApp"]
     private let specialEntryAliasDic: [String: String] = [
         "widgetSwitchTool": "=toolboxSwitchProfile",
         "widgetLayoutTool": "=toolboxWidgetLayout",
@@ -82,6 +83,7 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
         "sendClipboardFiles": "Send Files",
         "toggleClipboardFileSync": "Respond to Host File Copy Requests",
         "toggleStatsOverlay": "=toolboxStatsOverlay",
+        "debugScreen": "Debug: logs, latency, fps",
         "disconnectAndQuitApp": "=toolboxDisconnectQuit"
     ]
 
@@ -921,6 +923,8 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
                 self.specialEntryDelegate?.toggleStatsOverlay?()
             case "disconnectAndQuitApp":
                 self.specialEntryDelegate?.disconnectAndQuitApp?()
+            case "debugScreen":
+                self.specialEntryDelegate?.openDebugScreen?()
             default:
                 break
             }

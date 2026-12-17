@@ -70,6 +70,15 @@ static NSString* DB_NAME = @"Limelight_iOS.sqlite";
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     // Override point for command tool customization after application launch (works only when user default is nil)
+    // PocketBox: the upstream tutorials describe the stock layouts, so they start as completed.
+    [[NSUserDefaults standardUserDefaults] registerDefaults:@{
+        @"HostCardOnboarding.v1.completed": @YES,
+        @"StreamViewOnboarding.v13.completed": @YES,
+        @"StreamViewOnboarding.widgets.v1.22.completed": @YES,
+        @"hasTappedMagnifier8": @YES,
+        @"LayoutEditorOnboarding.v1.20.completed": @YES,
+        @"hasTappedUSBWiredStreamingButton": @YES,
+    }];
     [CommandManager presetDefaultCommands];
     [GenericUtils installSegmentedControlPreviousSelectionTracking];
     [IAPManager shared];

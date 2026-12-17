@@ -13,7 +13,9 @@ import UIKit
 
 @objcMembers
 class OSCProfilesManager: NSObject {
-    private static let profilesDefaultsKey = "OSCProfiles"
+    // PocketBox: layouts live in Documents instead of UserDefaults
+    private static let profilesFile = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("OSCProfiles.data")
     private static let templateProfileNamesKey = "OSCTemplateProfileNames"
 
     @objc(shouldUseWidgetCanvasForProfile:)
@@ -109,9 +111,8 @@ class OSCProfilesManager: NSObject {
         guard let data = try? NSKeyedArchiver.archivedData(withRootObject: profilesEncoded, requiringSecureCoding: true) else {
             return
         }
-        let defaults = UserDefaults.standard
-        defaults.set(data, forKey: Self.profilesDefaultsKey)
-        defaults.synchronize()
+        do { try data.write(to: Self.profilesFile, options: .atomic) }
+        catch { NSLog("Could not save control profiles: %@", "\(error)") }
     }
 
     func deleteCurrentSelectedProfile() {
@@ -180,7 +181,7 @@ class OSCProfilesManager: NSObject {
 
     func getEncodedProfiles() -> NSMutableArray {
         guard
-            let profilesArrayEncoded = UserDefaults.standard.object(forKey: Self.profilesDefaultsKey) as? Data,
+            let profilesArrayEncoded = try? Data(contentsOf: Self.profilesFile),
             let profilesEncoded = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: Self.profileCodingClasses, from: profilesArrayEncoded) as? NSMutableArray
         else {
             return NSMutableArray()
@@ -334,7 +335,7 @@ class OSCProfilesManager: NSObject {
 
     func getAllProfiles() -> NSMutableArray {
         guard
-            let profilesArrayEncoded = UserDefaults.standard.object(forKey: Self.profilesDefaultsKey) as? Data,
+            let profilesArrayEncoded = try? Data(contentsOf: Self.profilesFile),
             let profilesEncoded = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: Self.profileCodingClasses, from: profilesArrayEncoded) as? NSMutableArray
         else {
             currentProfiles = NSMutableArray()
@@ -420,6 +421,9 @@ class OSCProfilesManager: NSObject {
         selectedProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence
         selectedProfile.postExclusiveUnfoldedSequences = Set(OnScreenWidgetView.postExclusiveUnfoldedSequences.map { NSNumber(value: $0) })
         replaceSelectedProfile(with: selectedProfile, overwriteDefault: false)
+#if !os(tvOS)
+        PocketBoxLayouts.export(selectedProfile)
+#endif
         return true
     }
 
