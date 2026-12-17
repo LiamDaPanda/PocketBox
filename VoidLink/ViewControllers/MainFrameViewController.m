@@ -1052,7 +1052,7 @@ static NSMutableSet* hostList;
                                                                       preferredStyle:UIAlertControllerStyleAlert];
 
     [alertController addTextFieldWithConfigurationHandler:^(UITextField *textField) {
-        textField.placeholder = PublicUtils.isTVOS ? @"Enter host IP for VoidLink TV from iPhone/iPad" : @"192.168.0.100 or [2001:db8::1]";
+        textField.placeholder = PublicUtils.isTVOS ? @"Enter host IP for VoidLink TV from iPhone/iPad" : @"PC address, for example 192.168.1.110";
         textField.keyboardType = UIKeyboardTypeASCIICapable;
         textField.autocorrectionType = UITextAutocorrectionTypeNo;
         textField.spellCheckingType = UITextSpellCheckingTypeNo;
@@ -1065,14 +1065,9 @@ static NSMutableSet* hostList;
     }];
 
 #if !TARGET_OS_TV
-    if (@available(iOS 15.0, *)) {
-        [alertController addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Add EasyTier Network"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            [EasyTierNetworksViewController presentFrom:self];
-        }]];
-    } else {
-        [alertController addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Cancel"]
-                                                         style:UIAlertActionStyleCancel handler:nil]];
-    }
+    // PocketBox: no EasyTier option here, the build ships without that VPN component
+    [alertController addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Cancel"]
+                                                     style:UIAlertActionStyleCancel handler:nil]];
 #endif
 
     [alertController addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Ok"]
