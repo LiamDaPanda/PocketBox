@@ -12,7 +12,5 @@ SourcePackages/
 .build-cache/
 build-home/
 *.xccheckout
-.github
-README.md
 
 /AGENTS.md
