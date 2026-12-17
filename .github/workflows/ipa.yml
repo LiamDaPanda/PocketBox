@@ -26,6 +26,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
+          # Some runner images ship Xcode without the Metal compiler
+          xcodebuild -downloadComponent MetalToolchain || true
           xcodebuild -project VoidLink.xcodeproj -scheme VoidLink \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation \
