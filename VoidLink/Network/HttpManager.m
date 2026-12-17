@@ -347,7 +347,8 @@
         NSString *encoded = [displayQuery.percentEncodedQuery stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"];
         urlString = [urlString stringByAppendingFormat:@"&%@", encoded];
     }
-    Log(LOG_I, @"Requesting: %@", urlString);
+    // PocketBox: the query holds pairing data and the stream key, so keep it out of the log
+    Log(LOG_I, @"Requesting: %@", [urlString componentsSeparatedByString:@"?"].firstObject);
     // This blocks while the app is launching
     return [self createRequestFromString:urlString timeout:LONG_TIMEOUT_SEC];
 }

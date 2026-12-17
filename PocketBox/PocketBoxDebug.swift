@@ -15,7 +15,12 @@ final class PocketBoxLog: NSObject {
         .appendingPathComponent("PocketBox.log")
     // One file per launch, so it cannot grow without limit across sessions.
     private static let handle: FileHandle? = {
-        FileManager.default.createFile(atPath: file.path, contents: nil)
+        FileManager.default.createFile(atPath: file.path, contents: nil,
+                                       attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        var url = file
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
         return try? FileHandle(forWritingTo: file)
     }()
 
