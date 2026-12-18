@@ -15,13 +15,31 @@ try {
 
     # The driver reads its modes from this fixed path. Offer 720p first, which is what the games render.
     $settings = 'C:\VirtualDisplayDriver\vdd_settings.xml'
-    # Folders made in C:\ let every signed-in user write. The driver trusts this file, so only
-    # administrators and the system may change it; everyone else reads.
-    New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
-    & icacls.exe (Split-Path $settings) /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T | Out-Null
-    $owner = (Get-Acl $settings -ErrorAction SilentlyContinue).Owner
-    if ((Test-Path $settings) -and $owner -notmatch 'Administrators|SYSTEM') {
-        Remove-Item $settings -Force   # written by someone else before the folder was locked: do not trust it
+    $folder = Split-Path $settings
+    # Folders made in C:\ let every signed-in user write, and the driver trusts this file. So the
+    # folder must be a real folder owned by administrators or the system, and only they may write.
+    $trusted = 'S-1-5-32-544', 'S-1-5-18'   # Administrators, SYSTEM
+    function Test-Trusted($path) {
+        $item = Get-Item -LiteralPath $path -Force
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }   # a link could point anywhere
+        (Get-Acl -LiteralPath $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -in $trusted
+    }
+    if ((Test-Path -LiteralPath $folder) -and -not (Test-Trusted $folder)) {
+        # Made by someone else, or a link: do not keep anything from it. cmd's rd removes a link, not its target.
+        & cmd.exe /c rd /s /q "$folder"
+        if (Test-Path -LiteralPath $folder) { throw "Could not replace untrusted folder $folder" }
+    }
+    if (-not (Test-Path -LiteralPath $folder)) {
+        # Protected from inheritance, owner Administrators: admins and system full, users and LocalService read.
+        $sd = New-Object Security.AccessControl.DirectorySecurity
+        $sd.SetSecurityDescriptorSddlForm('O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)')
+        [void][IO.Directory]::CreateDirectory($folder, $sd)
+    } else {
+        & icacls.exe $folder /setowner '*S-1-5-32-544' /T /C /L | Out-Null
+        & icacls.exe $folder /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T /C /L | Out-Null
+    }
+    if ((Test-Path -LiteralPath $settings) -and -not (Test-Trusted $settings)) {
+        & cmd.exe /c del /f /q "$settings"
     }
     if (-not (Test-Path $settings)) {
         $xml = [xml](Get-Content (Join-Path $DriverFolder 'vdd_settings.xml') -Raw)
