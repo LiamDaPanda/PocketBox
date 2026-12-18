@@ -13,40 +13,35 @@ try {
         if ($sig.Status -ne 'Valid') { throw "Bad signature on ${f}: $($sig.Status)" }
     }
 
-    # The driver reads its modes from this fixed path. Offer 720p first, which is what the games render.
+    # The driver reads its modes from this fixed path.
     $settings = 'C:\VirtualDisplayDriver\vdd_settings.xml'
     $folder = Split-Path $settings
-    # Folders made in C:\ let every signed-in user write, and the driver trusts this file. So the
-    # folder must be a real folder owned by administrators or the system, and only they may write.
-    $trusted = 'S-1-5-32-544', 'S-1-5-18'   # Administrators, SYSTEM
-    function Test-Trusted($path) {
+    # Folders made in C:\ let every signed-in user write, and the driver trusts this file. Nothing that
+    # is already there can be trusted, so start over every time: remove the folder, create it locked,
+    # write a fresh settings file. Rerunning this script therefore resets hand-made changes to the file.
+    if (Test-Path -LiteralPath $folder) {
+        & cmd.exe /c rd /s /q "$folder"   # rd removes a link itself, never the folder a link points to
+        if (Test-Path -LiteralPath $folder) { throw "Could not remove the old folder $folder" }
+    }
+    # Owner Administrators, no inherited rights: admins and system full, users and LocalService read only.
+    $sd = New-Object Security.AccessControl.DirectorySecurity
+    $sd.SetSecurityDescriptorSddlForm('O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)')
+    [void][IO.Directory]::CreateDirectory($folder, $sd)
+
+    # Offer 720p first, which is what the games render.
+    $xml = [xml](Get-Content (Join-Path $DriverFolder 'vdd_settings.xml') -Raw)
+    $mode = $xml.vdd_settings.resolutions.resolution[0].Clone()
+    $mode.width = '1280'; $mode.height = '720'; $mode.refresh_rate = '60'
+    [void]$xml.vdd_settings.resolutions.PrependChild($mode)
+    $xml.Save($settings)
+
+    # Fail closed: stop unless both ended up owned by Administrators or SYSTEM and are not links.
+    foreach ($path in $folder, $settings) {
         $item = Get-Item -LiteralPath $path -Force
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }   # a link could point anywhere
-        (Get-Acl -LiteralPath $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -in $trusted
-    }
-    if ((Test-Path -LiteralPath $folder) -and -not (Test-Trusted $folder)) {
-        # Made by someone else, or a link: do not keep anything from it. cmd's rd removes a link, not its target.
-        & cmd.exe /c rd /s /q "$folder"
-        if (Test-Path -LiteralPath $folder) { throw "Could not replace untrusted folder $folder" }
-    }
-    if (-not (Test-Path -LiteralPath $folder)) {
-        # Protected from inheritance, owner Administrators: admins and system full, users and LocalService read.
-        $sd = New-Object Security.AccessControl.DirectorySecurity
-        $sd.SetSecurityDescriptorSddlForm('O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)')
-        [void][IO.Directory]::CreateDirectory($folder, $sd)
-    } else {
-        & icacls.exe $folder /setowner '*S-1-5-32-544' /T /C /L | Out-Null
-        & icacls.exe $folder /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T /C /L | Out-Null
-    }
-    if ((Test-Path -LiteralPath $settings) -and -not (Test-Trusted $settings)) {
-        & cmd.exe /c del /f /q "$settings"
-    }
-    if (-not (Test-Path $settings)) {
-        $xml = [xml](Get-Content (Join-Path $DriverFolder 'vdd_settings.xml') -Raw)
-        $mode = $xml.vdd_settings.resolutions.resolution[0].Clone()
-        $mode.width = '1280'; $mode.height = '720'; $mode.refresh_rate = '60'
-        [void]$xml.vdd_settings.resolutions.PrependChild($mode)
-        $xml.Save($settings)
+        $owner = (Get-Acl -LiteralPath $path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $owner -notin 'S-1-5-32-544', 'S-1-5-18') {
+            throw "$path is not safely owned (owner $owner)"
+        }
     }
 
     if (-not (Get-PnpDevice -Class Display -ErrorAction SilentlyContinue | Where-Object HardwareID -Contains 'Root\MttVDD')) {
