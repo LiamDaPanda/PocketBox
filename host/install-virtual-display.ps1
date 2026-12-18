@@ -28,21 +28,32 @@ try {
     $sd.SetSecurityDescriptorSddlForm('O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)')
     [void][IO.Directory]::CreateDirectory($folder, $sd)
 
+    # CreateDirectory does not complain when someone recreated the folder in the moment after the delete,
+    # so prove what is there before anything is written: a real folder, owned by Administrators or SYSTEM,
+    # no inherited rights, and no rights for anyone outside the four accounts above.
+    function Assert-Locked($path) {
+        $item = Get-Item -LiteralPath $path -Force
+        $acl = Get-Acl -LiteralPath $path
+        $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+        $others = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) |
+            Where-Object { $_.IdentityReference.Value -notin 'S-1-5-32-544', 'S-1-5-18', 'S-1-5-32-545', 'S-1-5-19' }
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            $owner -notin 'S-1-5-32-544', 'S-1-5-18' -or $others) {
+            throw "$path is not safely locked (owner $owner)"
+        }
+    }
+    Assert-Locked $folder
+    if (-not (Get-Acl -LiteralPath $folder).AreAccessRulesProtected) { throw "$folder inherits rights" }
+
     # Offer 720p first, which is what the games render.
     $xml = [xml](Get-Content (Join-Path $DriverFolder 'vdd_settings.xml') -Raw)
     $mode = $xml.vdd_settings.resolutions.resolution[0].Clone()
     $mode.width = '1280'; $mode.height = '720'; $mode.refresh_rate = '60'
     [void]$xml.vdd_settings.resolutions.PrependChild($mode)
-    $xml.Save($settings)
-
-    # Fail closed: stop unless both ended up owned by Administrators or SYSTEM and are not links.
-    foreach ($path in $folder, $settings) {
-        $item = Get-Item -LiteralPath $path -Force
-        $owner = (Get-Acl -LiteralPath $path).GetOwner([Security.Principal.SecurityIdentifier]).Value
-        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $owner -notin 'S-1-5-32-544', 'S-1-5-18') {
-            throw "$path is not safely owned (owner $owner)"
-        }
-    }
+    # CreateNew fails if the file (or a link with that name) already exists, so nothing is written through a link.
+    $stream = [IO.File]::Open($settings, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try { $xml.Save($stream) } finally { $stream.Dispose() }
+    Assert-Locked $settings
 
     if (-not (Get-PnpDevice -Class Display -ErrorAction SilentlyContinue | Where-Object HardwareID -Contains 'Root\MttVDD')) {
         # Create the root device node the driver attaches to (what "Add legacy hardware" does).
