@@ -42,6 +42,13 @@ final class PocketBoxLog: NSObject {
 
     static var text: String { queue.sync { lines.joined(separator: "\n") } }
 
+    /// Like add, but on disk before it returns: for steps that may be the last thing the app does.
+    @objc(mark:)
+    static func mark(_ message: String) {
+        add(message)
+        queue.sync { handle?.synchronizeFile() }
+    }
+
     /// The crash report and the log tail of the previous run, when there are any.
     static var previousRunText: String {
         var parts: [String] = []
@@ -49,7 +56,7 @@ final class PocketBoxLog: NSObject {
             parts.append("=== LAST CRASH ===\n" + crash)
         }
         if let previous = try? String(contentsOf: previousFile, encoding: .utf8) {
-            let tail = previous.split(separator: "\n").suffix(40).joined(separator: "\n")
+            let tail = previous.split(separator: "\n").suffix(60).joined(separator: "\n")
             parts.append("=== END OF PREVIOUS RUN ===\n" + tail)
         }
         return parts.isEmpty ? "" : parts.joined(separator: "\n") + "\n=== THIS RUN ===\n"
@@ -196,13 +203,22 @@ final class PocketBoxDebugViewController: UIViewController {
         let text = PocketBoxLog.previousRunText + PocketBoxLog.text
         guard log.text != text, !log.isDragging, !log.isDecelerating else { return }
         log.text = text
+        // A crash report sits at the top, so stay there when one exists
+        guard PocketBoxLog.previousRunText.isEmpty else { return }
         log.scrollRangeToVisible(NSRange(location: (text as NSString).length, length: 0))
     }
 
     @objc private func close() { dismiss(animated: true) }
 
     @objc private func share(_ sender: UIButton) {
-        let sheet = UIActivityViewController(activityItems: [PocketBoxLog.file], applicationActivities: nil)
+        // One file with the last crash, the end of the previous run and this run
+        let report = FileManager.default.temporaryDirectory.appendingPathComponent("PocketBox-report.txt")
+        let header = stats.text ?? ""
+        let body = PocketBoxLog.previousRunText.isEmpty
+            ? "(no crash report and no previous run on file)\n" + PocketBoxLog.text
+            : PocketBoxLog.previousRunText + PocketBoxLog.text
+        try? (header + "\n\n" + body).write(to: report, atomically: true, encoding: .utf8)
+        let sheet = UIActivityViewController(activityItems: [report], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = sender
         present(sheet, animated: true)
     }

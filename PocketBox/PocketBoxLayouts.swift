@@ -46,8 +46,10 @@ final class PocketBoxLayouts: NSObject {
     /// Selects (and builds when needed) the control profile for a Sunshine app.
     @objc(selectForGame:)
     static func select(game: String?) {
+        PocketBoxLog.mark("Layout: select for \(game ?? "nil")")
         let manager = OSCProfilesManager.sharedManager(.zero)
         _ = manager.getSelectedProfile() // imports the stock profiles on first run
+        PocketBoxLog.mark("Layout: stock profiles ready")
         guard let game, !game.isEmpty, game != "Desktop", let data = layoutData(for: game), let json = parse(data) else {
             manager.setProfileToSelected(0)
             return
@@ -55,7 +57,9 @@ final class PocketBoxLayouts: NSObject {
         var signatures = UserDefaults.standard.dictionary(forKey: signaturesKey) as? [String: String] ?? [:]
         let signature = data.stableHash
         if signatures[game] != signature || !manager.profileNameAlreadyExist(game) {
+            PocketBoxLog.mark("Layout: building profile")
             guard let profile = makeProfile(game: game, json: json, manager: manager) else { return }
+            PocketBoxLog.mark("Layout: profile built with \(profile.buttonStatesEncoded.count) controls")
             let profiles = manager.getAllProfiles()
             if let index = manager.getIndex(byName: game) {
                 profiles.replaceObject(at: Int(index), with: profile)
@@ -63,11 +67,13 @@ final class PocketBoxLayouts: NSObject {
                 profiles.add(profile)
             }
             manager.persistProfileOrder(profiles)
+            PocketBoxLog.mark("Layout: profile stored")
             signatures[game] = signature
             UserDefaults.standard.set(signatures, forKey: signaturesKey)
             PocketBoxLog.add("Loaded layout for \(game)")
         }
         if let index = manager.getIndex(byName: game) { manager.setProfileToSelected(index) }
+        PocketBoxLog.mark("Layout: selected \(manager.getSelectedProfile().name)")
     }
 
     /// Writes an edited profile back to Documents/Layouts.
@@ -151,6 +157,7 @@ final class PocketBoxLayouts: NSObject {
     private static func makeState(_ control: [String: Any], sequence: Int16, screen: CGSize, bottomInset: CGFloat) -> OnScreenButtonState? {
         func number(_ key: String) -> CGFloat? { (control[key] as? NSNumber).map { CGFloat($0.doubleValue) } }
         guard let cmd = control["cmd"] as? String, !cmd.isEmpty else { return nil }
+        PocketBoxLog.mark("Layout: control \(cmd)")
 
         var values = stateDefaults
         var position = CGPoint.zero

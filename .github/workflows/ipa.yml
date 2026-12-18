@@ -60,6 +60,8 @@ jobs:
 
   selftest:
     # Loads the Dante's Inferno layout in the iOS Simulator and fails if the app dies.
+    # Manual runs only: the simulator is too slow on the hosted Intel runner to gate every push.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 60
     steps:

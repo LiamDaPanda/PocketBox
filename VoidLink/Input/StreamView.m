@@ -1082,6 +1082,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                 NSData* buttonStateEncoded = widgetProfile.buttonStatesEncoded[i];
                 OnScreenButtonState* buttonState = [self->oscProfileMan unarchiveButtonStateEncoded:buttonStateEncoded];
                 if(buttonState.widgetType == CustomOnScreenWidget){
+#if !TARGET_OS_TV
+                    if (![widgetProfile.name isEqualToString:@"Default"]) [PocketBoxLog mark:[NSString stringWithFormat:@"Widget: create %@", buttonState.name]];
+#endif
                     OnScreenWidgetView* widgetView = [OnScreenWidgetView widgetWithCmdString:buttonState.name buttonLabel:buttonState.alias shape:buttonState.widgetShape profile:widgetProfile]; //reconstruct widgetView
                     
                     if(!widgetView) continue;
@@ -1176,6 +1179,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                     [widgetView accessWidgetAttributes];
                     
                     [widgetView setupAtrributedText]; // rely on "labeledFolder cmd"
+#if !TARGET_OS_TV
+                    if (![widgetProfile.name isEqualToString:@"Default"]) [PocketBoxLog mark:[NSString stringWithFormat:@"Widget: ready %@", buttonState.name]];
+#endif
                 }
                 else if(buttonState.widgetType == LegacyOnScreenControls) hasLegacyWidget = true;
             }
