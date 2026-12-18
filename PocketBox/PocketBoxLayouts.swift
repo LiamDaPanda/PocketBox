@@ -111,7 +111,7 @@ final class PocketBoxLayouts: NSObject {
         "gamingWidgetStyle": 1, "componentSizeFactor": 1.9, "touchPointAnchored": false,
         "sensitivityFactorX": 0.55, "sensitivityFactorY": 0.55, "slideThreshold": 6.0,
         "decelerationRateX": 0.5, "decelerationRateY": 0.5, "stickIndicatorOffset": 95.0, "minStickOffset": 0.0,
-        "backgroundAlpha": 0.45, "labelAlpha": 0.85, "borderAlpha": 0.25, "highlightAlpha": 0.77,
+        "backgroundAlpha": 0.5, "labelAlpha": 1.0, "borderAlpha": 0.45, "highlightAlpha": 0.77,
         "borderWidth": 1.0, "highlightSizeFactor": 1.0,
         "vibrationStyle": 1, "autoTapInterval": 45, "autoTapRepeats": 0,
         "bulkMoveEnabled": true, "animatesTransition": true, "dockedAlpha": 0.2,
@@ -197,7 +197,7 @@ final class PocketBoxLayouts: NSObject {
                 values["sensitivityFactorY"] = sensitivity
             }
             values["touchPointAnchored"] = control["floating"] as? Bool ?? false
-            if cmd == "TOOLBOX" { values["buttonMode"] = 4 } // movable, as functional buttons require
+            if cmd == "TOOLBOX" || cmd == "QUITAPP" { values["buttonMode"] = 4 } // movable, as functional buttons require
             if cmd == "DPAD" {
                 values["gamingWidgetStyle"] = 5
                 values["sensitivityFactorX"] = 0

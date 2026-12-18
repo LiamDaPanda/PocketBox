@@ -63,6 +63,7 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 
 + (StreamFrameViewController *)sharedInstance;
 - (NSString *)pocketBoxStats;
+- (void)pocketBoxConfirmExit;
 
 #if !TARGET_OS_TV
 - (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded;

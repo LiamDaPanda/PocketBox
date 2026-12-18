@@ -16,13 +16,14 @@
     { "cmd": "OSCB", "label": "Cross|B", "right": 50, "bottom": 60, "d": 62 },
     { "cmd": "OSCA", "label": "Jump|A", "right": 106, "bottom": 4, "d": 62 },
 
-    { "cmd": "TURBOX", "label": "⚡X", "right": 177, "bottom": 131, "d": 32 },
-    { "cmd": "TURBOY", "label": "⚡Y", "right": 65, "bottom": 131, "d": 32 },
-    { "cmd": "TURBOB", "label": "⚡B", "right": 65, "bottom": 19, "d": 32 },
-    { "cmd": "TURBOA", "label": "⚡A", "right": 177, "bottom": 19, "d": 32 },
+    { "cmd": "TURBOX", "label": "⚡X", "right": 175, "bottom": 129, "d": 36 },
+    { "cmd": "TURBOY", "label": "⚡Y", "right": 63, "bottom": 129, "d": 36 },
+    { "cmd": "TURBOB", "label": "⚡B", "right": 63, "bottom": 17, "d": 36 },
+    { "cmd": "TURBOA", "label": "⚡A", "right": 175, "bottom": 17, "d": 36 },
 
-    { "cmd": "OSCBACK", "label": "Back", "left": 120, "top": 6, "w": 52, "h": 28, "alpha": 0.3 },
-    { "cmd": "OSCSTART", "label": "Start", "right": 120, "top": 6, "w": 52, "h": 28, "alpha": 0.3 },
-    { "cmd": "TOOLBOX", "label": "Menu", "right": 180, "top": 6, "w": 52, "h": 28, "alpha": 0.3 }
+    { "cmd": "OSCBACK", "label": "Back", "left": 116, "top": 6, "w": 60, "h": 36, "alpha": 0.35 },
+    { "cmd": "QUITAPP", "label": "Exit", "left": 184, "top": 6, "w": 60, "h": 36, "alpha": 0.35 },
+    { "cmd": "TOOLBOX", "label": "Menu", "right": 184, "top": 6, "w": 60, "h": 36, "alpha": 0.35 },
+    { "cmd": "OSCSTART", "label": "Start", "right": 116, "top": 6, "w": 60, "h": 36, "alpha": 0.35 }
   ]
 }

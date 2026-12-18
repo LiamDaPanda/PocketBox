@@ -162,11 +162,16 @@ final class PocketBoxDebugViewController: UIViewController {
 
         stats.numberOfLines = 0
         stats.textColor = .white
-        stats.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
+        // Follow the text size chosen in iOS Settings
+        stats.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedSystemFont(ofSize: 13, weight: .medium))
+        stats.adjustsFontForContentSizeCategory = true
         log.isEditable = false
         log.backgroundColor = .clear
         log.textColor = .lightGray
-        log.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
+        log.textColor = UIColor(white: 0.85, alpha: 1)
+        log.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .monospacedSystemFont(ofSize: 11, weight: .regular))
+        log.adjustsFontForContentSizeCategory = true
+        log.accessibilityLabel = "Log"
 
         let buttons = UIStackView(arrangedSubviews: [
             button("Share log", #selector(share)), UIView(), button("Close", #selector(close)),
@@ -199,7 +204,8 @@ final class PocketBoxDebugViewController: UIViewController {
     private func button(_ title: String, _ action: Selector) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        button.titleLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 17, weight: .semibold))
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         button.addTarget(self, action: action, for: .touchUpInside)
         return button

@@ -1,4 +1,5 @@
-"""Check the JSON layouts on common iPhone screens: on screen, no overlaps, clear of the camera cutout and home bar.
+"""Check the JSON layouts on common iPhone screens: on screen, no overlaps, clear of the camera cutout and home bar,
+and every button at least 36 pt so it is easy to hit.
 
     python scripts/check_layouts.py [--png FOLDER]   (--png needs Pillow)
 """
@@ -37,6 +38,8 @@ for path in sorted(ROOT.glob("*.layout.json")):
         buttons = [(c, f) for c, f in items if not c["cmd"].endswith("SPAD")]
         problems = []
         for c, (x, y, cw, ch) in items:
+            if min(c.get("d", c.get("w", 99)), c.get("d", c.get("h", 99))) < 36:
+                problems.append(f"{c['cmd']} is smaller than 36 pt")
             if x < 0 or y < 0 or x + cw > w + .5 or y + ch > h - inset + .5:
                 problems.append(f"{c['cmd']} leaves the usable screen")
         for i, (c, f) in enumerate(buttons):

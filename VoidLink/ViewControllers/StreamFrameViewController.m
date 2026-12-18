@@ -2198,6 +2198,19 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     return _streamConnected ? [_streamMan getStatsOverlayText:0] : nil;
 }
 
+// Asked by the on-screen Exit button.
+- (void)pocketBoxConfirmExit {
+    if (self.presentedViewController) return;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Exit game?"
+                                                                   message:@"The game closes on the PC. Progress since the last save is lost."
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Keep playing" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Exit" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+        [self disconnectAndQuitApp];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
 - (void)openDebugScreen {
 #if !TARGET_OS_TV
     [PocketBoxDebugViewController presentFrom:self];

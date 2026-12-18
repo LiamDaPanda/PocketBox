@@ -2068,6 +2068,24 @@ protocol MagnifierOnboardingProbe: AnyObject {
         label.textAlignment = .center
         label.baselineAdjustment = .alignCenters
         setupCmdLabel()
+        updateAccessibility()
+    }
+
+    /// PocketBox: VoiceOver and Switch Control read the action, not the glyph, and touches go
+    /// straight to the control instead of needing a double tap.
+    private func updateAccessibility() {
+        guard !isFolder else { return }
+        let name = widgetLabel.hasPrefix("=") ? cmdString : widgetLabel
+        var spoken = name.replacingOccurrences(of: "|", with: ", ")
+        if let target = Self.turboTargets[functionalButtonString] {
+            spoken = "Rapid fire for " + String(target.suffix(1))
+            accessibilityValue = isTurboSwitchOn ? "on" : "off"
+        } else if widgetType == .touchPad {
+            spoken += touchPadString.hasPrefix("L") ? ", left stick" : (touchPadString.hasPrefix("R") ? ", right stick" : "")
+        }
+        isAccessibilityElement = true
+        accessibilityLabel = spoken
+        accessibilityTraits = widgetType == .button ? [.button, .allowsDirectInteraction] : [.allowsDirectInteraction]
     }
     
     /// PocketBox: the label "Light|X" shows "Light" with a small "X" below it.
@@ -4385,7 +4403,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
         case "QUITAPP":
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                self.functionalWidgetDelegate?.disconnectAndQuitApp()
+                // PocketBox: an on-screen Exit button is easy to hit by accident, so it asks first
+                if let stream = self.functionalWidgetDelegate as AnyObject as? StreamFrameViewController {
+                    stream.pocketBoxConfirmExit()
+                } else {
+                    self.functionalWidgetDelegate?.disconnectAndQuitApp()
+                }
             }
         case "TOOLBOX":
             self.functionalWidgetDelegate?.bringUpToolboxMenu()

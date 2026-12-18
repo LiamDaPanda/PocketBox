@@ -113,8 +113,18 @@ Xenia's newer audio decoder can lose sound and then hang this game
 
 ## Stop playing
 
-**Menu**, then disconnect, also closes the game on the PC. If the connection only drops, the game keeps running so that
+Tap **Exit** at the top of the screen and confirm. That also closes the game on the PC. **Menu**, then disconnect, does the same. If the connection only drops, the game keeps running so that
 you can continue: tap the game again.
+
+## Accessibility
+
+- Every control is at least 36 pt and is labelled with its action in high contrast.
+- VoiceOver and Switch Control read the action ("Light, X", "Rapid fire for A", "Move, left stick"), and controls take
+  touches directly, without the VoiceOver double tap.
+- The Debug screen follows the text size set in iOS Settings.
+- Holding two buttons at once is hard for some players. To make a button stay down after one tap, add
+  `"buttonMode": 3` to it in the layout file (for example on `LB` for Magic).
+- The turbo buttons remove the need to mash: switch one on, then hold the face button.
 
 ## Logs, latency and fps
 
