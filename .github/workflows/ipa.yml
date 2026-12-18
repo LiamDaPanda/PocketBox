@@ -93,9 +93,15 @@ jobs:
             [ -f "$DOCS/PocketBox.crash.txt" ] && break
             sleep 5
           done
+          xcrun simctl io "$UDID" screenshot controls.png || true
           xcrun simctl terminate "$UDID" $ID || true
           echo "::group::console"; tail -150 console.txt; echo "::endgroup::"
           echo "::group::app log"; cat "$DOCS/PocketBox.log" || true; echo "::endgroup::"
           echo "::group::crash"; cat "$DOCS/PocketBox.crash.txt" 2>/dev/null || echo "no crash file"
           for f in ~/Library/Logs/DiagnosticReports/PocketBox*; do [ -f "$f" ] && head -120 "$f"; done; echo "::endgroup::"
           grep -q "SELFTEST PASS" "$DOCS/PocketBox.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-screenshot
+          path: controls.png
