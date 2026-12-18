@@ -3,8 +3,8 @@
   "match": ["dante's inferno", "dantes inferno"],
   "notes": "Names follow the Xbox 360 manual. 'left', 'right', 'top', 'bottom' are edge distances in points on a 390 pt high screen. The home indicator is added to 'bottom' automatically. Keep controls at side distance 50 or more between y 92 and y 301 (camera cutout).",
   "controls": [
-    { "cmd": "LSPAD", "label": "Move", "left": 4, "w": 380, "top": 132, "bottom": 0, "floating": true },
-    { "cmd": "RSPAD", "label": "Dodge", "right": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "sensitivity": 1.1 },
+    { "cmd": "LSPAD", "label": "Move", "left": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "borderWidth": 0, "borderAlpha": 0 },
+    { "cmd": "RSPAD", "label": "Dodge", "right": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "borderWidth": 0, "borderAlpha": 0, "sensitivity": 1.1 },
 
     { "cmd": "LT", "label": "Block|LT", "left": 14, "top": 22, "w": 70, "h": 50 },
     { "cmd": "LB", "label": "Magic|LB", "left": 38, "top": 78, "w": 70, "h": 48 },

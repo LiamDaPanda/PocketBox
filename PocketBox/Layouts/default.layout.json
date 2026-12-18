@@ -3,8 +3,8 @@
   "match": [],
   "notes": "Used for every game without its own preset.",
   "controls": [
-    { "cmd": "LSPAD", "label": "Left stick", "left": 4, "w": 300, "top": 132, "bottom": 0, "floating": true },
-    { "cmd": "RSPAD", "label": "Right stick", "right": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "sensitivity": 0.8 },
+    { "cmd": "LSPAD", "label": "Left stick", "left": 4, "w": 300, "top": 132, "bottom": 0, "floating": true, "borderWidth": 0, "borderAlpha": 0 },
+    { "cmd": "RSPAD", "label": "Right stick", "right": 4, "w": 380, "top": 132, "bottom": 0, "floating": true, "borderWidth": 0, "borderAlpha": 0, "sensitivity": 0.8 },
 
     { "cmd": "LT", "label": "LT", "left": 14, "top": 22, "w": 70, "h": 50 },
     { "cmd": "LB", "label": "LB", "left": 38, "top": 78, "w": 70, "h": 48 },

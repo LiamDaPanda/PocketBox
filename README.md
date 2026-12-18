@@ -111,6 +111,12 @@ Magic and Use together release Redemption. Names come from the game's manual.
 Xenia's newer audio decoder can lose sound and then hang this game
 ([report](https://github.com/xenia-canary/game-compatibility/issues/516)), so `configure_xenia.py` selects the old one.
 
+## Saving
+
+The game saves by itself at its checkpoints, like on the console, and continues from the last one. Xenia keeps those
+saves in its `content` folder next to `xenia_canary.exe`; copy that folder to back them up.
+Save states (freeze and resume at any moment) are not available: Xenia Canary has no working save-state feature.
+
 ## Stop playing
 
 Tap **Exit** at the top of the screen and confirm. That also closes the game on the PC. **Menu**, then disconnect, does the same. If the connection only drops, the game keeps running so that
