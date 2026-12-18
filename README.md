@@ -134,7 +134,8 @@ you can continue: tap the game again.
 
 ## Logs, latency and fps
 
-Tap **Debug** on the PC list, or **Menu** and **Debug** during a stream. The log is also in `Documents/PocketBox.log`.
+A small line at the top of the stream shows fps, dropped frames, bitrate and network latency. **Menu**, stats overlay,
+switches it off or on. For the full numbers and the log, tap **Debug** on the PC list, or **Menu** and **Debug** during a stream. The log is also in `Documents/PocketBox.log`.
 
 ## Update the app
 

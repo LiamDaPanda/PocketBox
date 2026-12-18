@@ -257,6 +257,17 @@ final class PocketBoxDefaults: NSObject {
             data.saveDataSynchronously()
             UserDefaults.standard.set(true, forKey: "PocketBox.darkTheme.v1")
         }
+        // Small fps / bitrate / latency line at the top of the stream, on by default, once.
+        // Menu, "stats overlay" switches it off.
+        if !UserDefaults.standard.bool(forKey: "PocketBox.statsOverlay.v1") {
+            let data = DataManager()
+            if let settings = data.retrieveSettings() {
+                settings.statsOverlayEnabled = true
+                settings.statsOverlayLevel = 1 // the one-line version
+                data.saveDataSynchronously()
+            }
+            UserDefaults.standard.set(true, forKey: "PocketBox.statsOverlay.v1")
+        }
         guard !UserDefaults.standard.bool(forKey: marker) else { return }
         let data = DataManager()
         guard let settings = data.retrieveSettings() else { return }
