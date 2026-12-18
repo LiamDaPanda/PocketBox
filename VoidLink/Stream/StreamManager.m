@@ -331,11 +331,13 @@
                     avgVideoMbps,
                     latencyString];
         }
-        return [LocalizationHelper localizedStringForKey:@"simplifiedOsdText",
+        // PocketBox: short enough to sit between the Exit and Menu buttons
+        NSString *ping = LiGetEstimatedRttInfo(&rtt, &variance) ? [NSString stringWithFormat:@"%u ms", rtt] : @"-- ms";
+        return [NSString stringWithFormat:@"%.0f fps  ·  %.1f%% lost  ·  %.1f Mbps  ·  %@",
                 fps,
-                stats.networkDroppedFrames / interval,
+                stats.totalFrames > 0 ? (stats.networkDroppedFrames / (float)stats.totalFrames) * 100.0 : 0.0,
                 avgVideoMbps,
-                latencyString];
+                ping];
     }
     else {
         if (framePacingMode == FramePacingModeLegacy || framePacingMode == FramePacingModeOff) {
