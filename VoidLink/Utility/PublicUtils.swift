@@ -562,7 +562,7 @@ import StoreKit
         settings.resolutionSelected = 0
         settings.width = 1280
         settings.height = 720
-        settings.bitrate = 15000
+        settings.bitrate = NSNumber(value: PocketBoxDefaults.bitrateKbps)
 
         settings.onscreenControls = NSNumber(value: OnScreenControlsLevel.custom.rawValue)
         settings.pencilTickIntervalUs = 1750

@@ -71,9 +71,20 @@ final class PocketBoxLog: NSObject {
         try? text.write(to: crashFile, atomically: false, encoding: .utf8)
     }
 
+    private static var statsTimer: Timer?
+
+    /// Writes fps, bitrate and latency to the log every 15 seconds while a stream runs.
+    private static func startStreamStats() {
+        statsTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in
+            guard let stats = StreamFrameViewController.sharedInstance()?.pocketBoxStats() else { return }
+            add("Stats: " + stats.replacingOccurrences(of: "\n", with: " | "))
+        }
+    }
+
     /// Saves why the app died, so that the Debug screen can show it after the next start.
     @objc static func installCrashCapture() {
         _ = handle // rotate the logs before anything is written
+        startStreamStats()
         NSSetUncaughtExceptionHandler { exception in
             PocketBoxLog.recordCrash("Exception \(exception.name.rawValue): \(exception.reason ?? "")\n"
                 + exception.callStackSymbols.joined(separator: "\n"))
@@ -221,5 +232,29 @@ final class PocketBoxDebugViewController: UIViewController {
         let sheet = UIActivityViewController(activityItems: [report], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = sender
         present(sheet, animated: true)
+    }
+}
+
+/// The stream settings PocketBox is built around: 16:9 720p at 60 fps, as the games render.
+@objc(PocketBoxDefaults)
+final class PocketBoxDefaults: NSObject {
+    /// Enough for 720p60 HEVC with fast motion, low enough for a PC that is itself on Wi-Fi.
+    static let bitrateKbps = 12000
+    // Bump the number to push new values to installed copies once. Later changes in Settings stay.
+    private static let marker = "PocketBox.streamDefaults.v2"
+
+    @objc static func applyIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: marker) else { return }
+        let data = DataManager()
+        guard let settings = data.retrieveSettings() else { return }
+        let before = "\(settings.width ?? 0)x\(settings.height ?? 0) at \(settings.framerate ?? 0) fps, \(settings.bitrate ?? 0) kbps"
+        settings.framerate = 60
+        settings.resolutionSelected = 0 // the 1280x720 entry; "full screen" is not 16:9
+        settings.width = 1280
+        settings.height = 720
+        settings.bitrate = NSNumber(value: bitrateKbps)
+        data.saveDataSynchronously()
+        UserDefaults.standard.set(true, forKey: marker)
+        PocketBoxLog.add("Stream settings were \(before), now 1280x720 at 60 fps, \(bitrateKbps) kbps")
     }
 }

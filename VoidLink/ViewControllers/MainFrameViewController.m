@@ -1157,8 +1157,10 @@ static NSMutableSet* hostList;
     [VideoDecoderRenderer setFrameInterpolationEnabled: streamSettings.framePacingMode.intValue == FramePacingModeInterpolation];
     _streamConfig.frameRate = [streamSettings.framerate intValue];
     if (@available(iOS 10.3, *)) {
-        UIWindow *window = UIApplication.sharedApplication.windows.firstObject;
-        NSInteger maximumFramesPerSecond = window.screen.maximumFramesPerSecond;
+        // PocketBox: inside LiveContainer the first window is not the app's own and can report
+        // no usable refresh rate, which capped streams at 30 fps. Ask the app's screen, and never
+        // go below 60: a 60 fps stream is still the smoothest input for a slower display.
+        NSInteger maximumFramesPerSecond = MAX(PublicUtils.currentScreen.maximumFramesPerSecond, 60);
         if(UIScreen.screens.count > 1 && streamSettings.externalDisplayMode.intValue == 1){ //AirPlaying
             maximumFramesPerSecond = UIScreen.screens.lastObject.maximumFramesPerSecond;
         }
@@ -1184,6 +1186,8 @@ static NSMutableSet* hostList;
         }
         
         NSLog(@"target resolution %d, %d", _streamConfig.width, _streamConfig.height);
+        Log(LOG_I, @"Stream request: %dx%d at %d fps, %d kbps", _streamConfig.width, _streamConfig.height,
+            _streamConfig.frameRate, streamSettings.bitrate.intValue);
     }
     
 #if TARGET_OS_TV
@@ -2521,6 +2525,7 @@ static NSMutableSet* hostList;
 
 
     #if !TARGET_OS_TV
+    [PocketBoxDefaults applyIfNeeded];
     UIStoryboard *storyboard = [UIStoryboard storyboardWithName:PublicUtils.isIPhone?@"iPhone":@"iPad" bundle:nil];
     SettingsViewController *viewController = [storyboard instantiateViewControllerWithIdentifier:@"settingsViewController"];
     // 强制加载视图
