@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1] / "PocketBox" / "Layouts"
 # name: width, height, bottom inset, cutout depth, cutout length (centred on the short side)
 PHONES = {
-    "SE": (667, 375, 0, 0, 0), "12": (844, 390, 21, 33, 211), "14": (844, 390, 21, 33, 162),
+    "SE": (667, 375, 0, 0, 0), "12": (844, 390, 21, 33, 211), "13": (844, 390, 21, 33, 162), "14": (844, 390, 21, 33, 162),
     "15": (852, 393, 21, 48, 126), "16ProMax": (956, 440, 21, 51, 126),
 }
 
