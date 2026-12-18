@@ -6,7 +6,8 @@ import UIKit
 
 @objc(PocketBoxLayouts)
 final class PocketBoxLayouts: NSObject {
-    private static let signaturesKey = "PocketBox.layoutSignatures"
+    // v2: layouts built by 1.0.12 and older can hold infinite sizes, so they are rebuilt once
+    private static let signaturesKey = "PocketBox.layoutSignatures.v2"
     private static let referenceHeight: CGFloat = 390
 
     static var folder: URL {
@@ -123,12 +124,23 @@ final class PocketBoxLayouts: NSObject {
         guard let base = profiles.first(where: { $0.name == game }) ?? profiles.first,
               let profile = base.mutableCopy() as? OSCProfile else { return nil }
 
-        let window = UIApplication.shared.windows.first
-        let size = window?.bounds.size ?? UIScreen.main.bounds.size
-        let insets = window?.safeAreaInsets ?? .zero
+        // Inside LiveContainer the first window can have no size, so measure the screen
+        // itself and take the insets from whichever window reports the largest ones.
+        let size = UIScreen.main.bounds.size
         // Streams are landscape, whatever the current orientation is.
         let screen = CGSize(width: max(size.width, size.height), height: min(size.width, size.height))
-        let bottomInset = size.width > size.height ? insets.bottom : min(insets.bottom, 21)
+        guard screen.width > 0, screen.height > 0 else {
+            PocketBoxLog.mark("Layout: no screen size, keeping the stock controls")
+            return nil
+        }
+        let windows = UIApplication.shared.windows.filter { $0.bounds.width > 0 && $0.bounds.height > 0 }
+        let landscape = windows.contains { $0.bounds.width > $0.bounds.height }
+        let reported = windows.map { $0.safeAreaInsets.bottom }.max() ?? 0
+        // In landscape the home bar needs 21 pt. In portrait iOS reports 34 pt for the same bar.
+        // No usable window at all: assume a home bar on every phone taller than the home-button models.
+        let bottomInset: CGFloat = windows.isEmpty ? (screen.width >= 812 ? 21 : 0)
+            : reported <= 0 ? 0 : (landscape ? reported : min(reported, 21))
+        PocketBoxLog.mark("Layout: screen \(Int(screen.width))x\(Int(screen.height)), bottom inset \(Int(bottomInset))")
 
         let states = NSMutableArray()
         for (index, control) in (json["controls"] as? [[String: Any]] ?? []).enumerated() {
@@ -195,6 +207,10 @@ final class PocketBoxLayouts: NSObject {
         for key in stateDefaults.keys {
             if let value = control[key] { values[key] = value }
         }
+
+        // A size or position that is not a real number crashes the widget code
+        let numbers = [position.x, position.y] + values.values.compactMap { ($0 as? NSNumber).map { CGFloat($0.doubleValue) } }
+        guard numbers.allSatisfy({ $0.isFinite }) else { return nil }
 
         let state = OnScreenButtonState(buttonName: cmd, buttonType: 1, andPosition: position)
         for (key, value) in values { state.setValue(value, forKey: key) }
