@@ -15,8 +15,15 @@ try {
 
     # The driver reads its modes from this fixed path. Offer 720p first, which is what the games render.
     $settings = 'C:\VirtualDisplayDriver\vdd_settings.xml'
+    # Folders made in C:\ let every signed-in user write. The driver trusts this file, so only
+    # administrators and the system may change it; everyone else reads.
+    New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
+    & icacls.exe (Split-Path $settings) /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T | Out-Null
+    $owner = (Get-Acl $settings -ErrorAction SilentlyContinue).Owner
+    if ((Test-Path $settings) -and $owner -notmatch 'Administrators|SYSTEM') {
+        Remove-Item $settings -Force   # written by someone else before the folder was locked: do not trust it
+    }
     if (-not (Test-Path $settings)) {
-        New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
         $xml = [xml](Get-Content (Join-Path $DriverFolder 'vdd_settings.xml') -Raw)
         $mode = $xml.vdd_settings.resolutions.resolution[0].Clone()
         $mode.width = '1280'; $mode.height = '720'; $mode.refresh_rate = '60'
