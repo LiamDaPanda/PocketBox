@@ -11,10 +11,15 @@ final class PocketBoxLog: NSObject {
         f.dateFormat = "HH:mm:ss.SSS"
         return f
     }()
-    static let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("PocketBox.log")
-    // One file per launch, so it cannot grow without limit across sessions.
+    private static let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    static let file = documents.appendingPathComponent("PocketBox.log")
+    static let previousFile = documents.appendingPathComponent("PocketBox.previous.log")
+    static let crashFile = documents.appendingPathComponent("PocketBox.crash.txt")
+    // One file per launch plus the one before it, so logs cannot grow without limit
+    // and the log of a run that crashed is still there on the next start.
     private static let handle: FileHandle? = {
+        try? FileManager.default.removeItem(at: previousFile)
+        try? FileManager.default.moveItem(at: file, to: previousFile)
         FileManager.default.createFile(atPath: file.path, contents: nil,
                                        attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
         var url = file
@@ -36,6 +41,86 @@ final class PocketBoxLog: NSObject {
     }
 
     static var text: String { queue.sync { lines.joined(separator: "\n") } }
+
+    /// The crash report and the log tail of the previous run, when there are any.
+    static var previousRunText: String {
+        var parts: [String] = []
+        if let crash = try? String(contentsOf: crashFile, encoding: .utf8) {
+            parts.append("=== LAST CRASH ===\n" + crash)
+        }
+        if let previous = try? String(contentsOf: previousFile, encoding: .utf8) {
+            let tail = previous.split(separator: "\n").suffix(40).joined(separator: "\n")
+            parts.append("=== END OF PREVIOUS RUN ===\n" + tail)
+        }
+        return parts.isEmpty ? "" : parts.joined(separator: "\n") + "\n=== THIS RUN ===\n"
+    }
+
+    // Called while the process is dying: write at once, without the queue.
+    private static func recordCrash(_ report: String) {
+        let stamp = formatter.string(from: Date())
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let text = "\(stamp) PocketBox \(version)\n\(report)\n"
+        FileHandle.standardError.write(text.data(using: .utf8) ?? Data())
+        try? text.write(to: crashFile, atomically: false, encoding: .utf8)
+    }
+
+    /// Saves why the app died, so that the Debug screen can show it after the next start.
+    @objc static func installCrashCapture() {
+        _ = handle // rotate the logs before anything is written
+        NSSetUncaughtExceptionHandler { exception in
+            PocketBoxLog.recordCrash("Exception \(exception.name.rawValue): \(exception.reason ?? "")\n"
+                + exception.callStackSymbols.joined(separator: "\n"))
+        }
+        for number in [SIGABRT, SIGILL, SIGSEGV, SIGBUS, SIGTRAP, SIGFPE] {
+            signal(number) { number in
+                signal(number, SIG_DFL)
+                PocketBoxLog.recordCrash("Signal \(number)\n" + Thread.callStackSymbols.joined(separator: "\n"))
+                raise(number)
+            }
+        }
+    }
+}
+
+/// Starts a stream of "Dante's Inferno" from a PC that does not exist, so that an automated
+/// run can prove that the control layout loads. Only runs with the -PocketBoxSelfTest argument.
+@objc(PocketBoxSelfTest)
+final class PocketBoxSelfTest: NSObject {
+    @objc static func runIfRequested() {
+        guard ProcessInfo.processInfo.arguments.contains("-PocketBoxSelfTest") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            guard let root = UIApplication.shared.windows.first?.rootViewController,
+                  let main = find(MainFrameViewController.self, in: root) else {
+                PocketBoxLog.add("SELFTEST FAIL no main screen")
+                return
+            }
+            let host = TemporaryHost()
+            host.name = "selftest"
+            host.uuid = "selftest"
+            host.activeAddress = "127.0.0.1"
+            host.address = "127.0.0.1"
+            host.httpsPort = 47984
+            let app = TemporaryApp()
+            app.id = "1"
+            app.name = "Dante's Inferno"
+            app.host = host
+            PocketBoxLog.add("SELFTEST launching")
+            main.perform(NSSelectorFromString("launchApp:"), with: app)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+                let labels = OnScreenWidgetView.mapping.values.map { $0.cmdString }.sorted().joined(separator: ",")
+                let ok = OnScreenWidgetView.mapping.count >= 10
+                PocketBoxLog.add("SELFTEST \(ok ? "PASS" : "FAIL") widgets=\(OnScreenWidgetView.mapping.count) \(labels)")
+            }
+        }
+    }
+
+    private static func find<T: UIViewController>(_ type: T.Type, in controller: UIViewController) -> T? {
+        if let match = controller as? T { return match }
+        let next = controller.children + [controller.presentedViewController].compactMap { $0 }
+        for child in next {
+            if let match = find(type, in: child) { return match }
+        }
+        return nil
+    }
 }
 
 @objc(PocketBoxDebugViewController)
@@ -108,7 +193,7 @@ final class PocketBoxDebugViewController: UIViewController {
         let live = StreamFrameViewController.sharedInstance()?.pocketBoxStats()
         stats.text = "PocketBox \(version), iOS \(UIDevice.current.systemVersion)\n"
             + (live ?? "No stream running. FPS and latency show here during a stream.")
-        let text = PocketBoxLog.text
+        let text = PocketBoxLog.previousRunText + PocketBoxLog.text
         guard log.text != text, !log.isDragging, !log.isDecelerating else { return }
         log.text = text
         log.scrollRangeToVisible(NSRange(location: (text as NSString).length, length: 0))

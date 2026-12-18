@@ -57,3 +57,38 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "PocketBox 1.0.${{ github.run_number }}" \
             --notes "Unsigned IPA for LiveContainer or SideStore. Built from $GITHUB_SHA."
+
+  selftest:
+    # Loads the Dante's Inferno layout in the iOS Simulator and fails if the app dies.
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -downloadComponent MetalToolchain || true
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcodebuild -project VoidLink.xcodeproj -scheme VoidLink -configuration Release \
+            -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath simbuild \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            build 2>&1 | tee simbuild.log | grep -E '(error|fatal error):|BUILD|Undefined|ld:' || { tail -60 simbuild.log; exit 1; }
+      - name: Run the self-test
+        run: |
+          ID=com.liamdapanda.pocketbox
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" simbuild/Build/Products/Release-iphonesimulator/PocketBox.app
+          xcrun simctl launch --console-pty "$UDID" $ID -PocketBoxSelfTest > console.txt 2>&1 &
+          sleep 50
+          xcrun simctl terminate "$UDID" $ID || true
+          DOCS="$(xcrun simctl get_app_container "$UDID" $ID data)/Documents"
+          echo "::group::console"; tail -150 console.txt; echo "::endgroup::"
+          echo "::group::app log"; cat "$DOCS/PocketBox.log" || true; echo "::endgroup::"
+          echo "::group::crash"; cat "$DOCS/PocketBox.crash.txt" 2>/dev/null || echo "no crash file"
+          for f in ~/Library/Logs/DiagnosticReports/PocketBox*; do [ -f "$f" ] && head -120 "$f"; done; echo "::endgroup::"
+          grep -q "SELFTEST PASS" "$DOCS/PocketBox.log"

@@ -70,6 +70,8 @@ static NSString* DB_NAME = @"Limelight_iOS.sqlite";
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     // Override point for command tool customization after application launch (works only when user default is nil)
+    [PocketBoxLog installCrashCapture];
+    [PocketBoxSelfTest runIfRequested];
     // PocketBox: the upstream tutorials describe the stock layouts, so they start as completed.
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
         @"HostCardOnboarding.v1.completed": @YES,
