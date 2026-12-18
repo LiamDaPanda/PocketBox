@@ -29,6 +29,27 @@ PocketBox contains no games. Use only discs you own and dumped yourself.
 
        python host/register_games.py "D:\My Xbox 360 ISOs"
 
+### Keep the game off the monitor (optional)
+
+Sunshine streams a screen. With one monitor, the game has to take that monitor over. To avoid that, add an
+invisible screen with the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver):
+
+1. Download and extract its "Driver Only" zip, then in an administrator PowerShell:
+
+       host\install-virtual-display.ps1 -DriverFolder <extracted folder>
+
+2. Restart Sunshine, then tell it to stream the invisible screen, and switch that screen off for normal use:
+
+       python host/use_virtual_display.py
+       powershell -ExecutionPolicy Bypass -File host\virtual-display-off.ps1
+
+While a stream runs, Sunshine switches the invisible screen on and makes it the main screen, so the game opens
+there and the monitor keeps showing the desktop. When the stream ends, Sunshine puts everything back.
+PC sound still goes to the phone during a stream. `python host/use_virtual_display.py --off` goes back to the monitor.
+
+If the monitor ever stays black, start Windows in Safe Mode and remove **Virtual Display Driver** under
+Device Manager, Display adapters.
+
 ## Install the app
 
 Download `PocketBox.ipa` from [Releases](../../releases/latest). It is unsigned.
