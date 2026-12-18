@@ -7,7 +7,7 @@ import UIKit
 @objc(PocketBoxLayouts)
 final class PocketBoxLayouts: NSObject {
     // v2: layouts built by 1.0.12 and older can hold infinite sizes, so they are rebuilt once
-    private static let signaturesKey = "PocketBox.layoutSignatures.v2"
+    private static let signaturesKey = "PocketBox.layoutSignatures.v3"
     private static let referenceHeight: CGFloat = 390
 
     static var folder: URL {
@@ -111,8 +111,8 @@ final class PocketBoxLayouts: NSObject {
         "gamingWidgetStyle": 1, "componentSizeFactor": 1.9, "touchPointAnchored": false,
         "sensitivityFactorX": 0.55, "sensitivityFactorY": 0.55, "slideThreshold": 6.0,
         "decelerationRateX": 0.5, "decelerationRateY": 0.5, "stickIndicatorOffset": 95.0, "minStickOffset": 0.0,
-        "backgroundAlpha": 0.5, "labelAlpha": 1.0, "borderAlpha": 0.45, "highlightAlpha": 0.77,
-        "borderWidth": 1.0, "highlightSizeFactor": 1.0,
+        "backgroundAlpha": 0.62, "labelAlpha": 1.0, "borderAlpha": -0.4, "highlightAlpha": 0.9, // negative border alpha = light border
+        "borderWidth": 1.5, "highlightSizeFactor": 1.0,
         "vibrationStyle": 1, "autoTapInterval": 45, "autoTapRepeats": 0,
         "bulkMoveEnabled": true, "animatesTransition": true, "dockedAlpha": 0.2,
         "yawFactor": 1.0, "pitchFactor": 1.0, "rollFactor": 1.0, "walkModeThreshold": 16383.0,

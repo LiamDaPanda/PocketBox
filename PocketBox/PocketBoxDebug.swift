@@ -250,6 +250,13 @@ final class PocketBoxDefaults: NSObject {
     private static let marker = "PocketBox.streamDefaults.v2"
 
     @objc static func applyIfNeeded() {
+        // Dark by default, once: it suits a game app and the user can change it in Settings.
+        if !UserDefaults.standard.bool(forKey: "PocketBox.darkTheme.v1") {
+            let data = DataManager()
+            data.retrieveSettings()?.appTheme = NSNumber(value: UIUserInterfaceStyle.dark.rawValue)
+            data.saveDataSynchronously()
+            UserDefaults.standard.set(true, forKey: "PocketBox.darkTheme.v1")
+        }
         guard !UserDefaults.standard.bool(forKey: marker) else { return }
         let data = DataManager()
         guard let settings = data.retrieveSettings() else { return }

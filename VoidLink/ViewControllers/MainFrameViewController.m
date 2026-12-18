@@ -343,7 +343,7 @@ static NSMutableSet* hostList;
     NSString *title = [EasyTierNetworkManager shared].discoveryTitle;
     if (!title.length) {
         title = [LocalizationHelper localizedStringForKey:hostList.count == 0 ?
-                 @"Searching for PCs on your network..." : @"Hosts"];
+                 @"Searching for PCs on your network..." : @"PocketBox"];
     }
     if (![_discoveryTitleAnimator.baseTitle isEqualToString:title]) [self updateTitle];
 }
@@ -2434,6 +2434,9 @@ static NSMutableSet* hostList;
 - (void)viewDidLoad{
     [super viewDidLoad];
 #if !TARGET_OS_TV
+    [PocketBoxDefaults applyIfNeeded]; // before the theme and stream settings are read below
+#endif
+#if !TARGET_OS_TV
     [USBStreamTunnel startDiscovery];
 #endif
     
@@ -2525,7 +2528,6 @@ static NSMutableSet* hostList;
 
 
     #if !TARGET_OS_TV
-    [PocketBoxDefaults applyIfNeeded];
     UIStoryboard *storyboard = [UIStoryboard storyboardWithName:PublicUtils.isIPhone?@"iPhone":@"iPad" bundle:nil];
     SettingsViewController *viewController = [storyboard instantiateViewControllerWithIdentifier:@"settingsViewController"];
     // 强制加载视图

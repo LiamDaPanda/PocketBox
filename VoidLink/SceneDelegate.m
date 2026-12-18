@@ -353,6 +353,10 @@ static BOOL VLIsExternalDisplaySession(UISceneSession *session) {
         [tvOSSettingsViewController refreshSwiftUISettingsGeometry];
     }
 #endif
+#if !TARGET_OS_TV
+    // PocketBox accent, same orange as the app icon
+    self.window.tintColor = [UIColor colorWithRed:0.88 green:0.32 blue:0.18 alpha:1.0];
+#endif
     Log(LOG_I, @"SceneDelegate: Main app scene connected.");
 }
 

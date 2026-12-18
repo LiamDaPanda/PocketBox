@@ -877,7 +877,26 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private var minimumBorderAlpha: CGFloat = 0.19
     private var defaultBorderColor: CGColor = UIColor(white: 0.2, alpha: 0.3).cgColor
     // private let voidlinkPurple: CGColor = UIColor(red: 0.5, green: 0.5, blue: 1.0, alpha: 0.86).cgColor
-    private var standardHighlightColor: UIColor { GamingWidget.standardHighlightColor }
+    private var standardHighlightColor: UIColor { accentColor ?? GamingWidget.standardHighlightColor }
+
+    /// PocketBox: face buttons carry the Xbox colours (and their turbo switches match), Exit is red.
+    private static let accentColors: [String: UIColor] = [
+        "OSCA": UIColor(red: 0.45, green: 0.83, blue: 0.38, alpha: 1),
+        "OSCB": UIColor(red: 0.96, green: 0.36, blue: 0.33, alpha: 1),
+        "OSCX": UIColor(red: 0.35, green: 0.64, blue: 1.00, alpha: 1),
+        "OSCY": UIColor(red: 1.00, green: 0.80, blue: 0.26, alpha: 1),
+        "QUITAPP": UIColor(red: 0.96, green: 0.36, blue: 0.33, alpha: 1),
+    ]
+    private var accentColor: UIColor? {
+        guard widgetType == .button else { return nil }
+        if let target = Self.turboTargets[functionalButtonString] { return Self.accentColors[target] }
+        if !functionalButtonString.isEmpty { return Self.accentColors[functionalButtonString] }
+        return comboButtonStrings.count == 1 ? Self.accentColors[comboButtonStrings[0]] : nil
+    }
+    private func borderColor(alpha: CGFloat) -> CGColor {
+        if let accentColor { return accentColor.withAlphaComponent(max(abs(alpha), 0.75)).cgColor }
+        return UIColor(white: alpha > 0 ? 0.1 : 0.9, alpha: abs(alpha)).cgColor
+    }
 
     //slide buttons
     private var capturedTouches: NSMutableSet
@@ -1539,7 +1558,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
     @objc public func tweakBorderAlpha(alpha:CGFloat){
         borderAlpha = alpha
-        defaultBorderColor = UIColor(white: borderAlpha>0 ? 0.1 : 0.9, alpha: abs(borderAlpha)).cgColor
+        defaultBorderColor = borderColor(alpha: borderAlpha)
         self.layer.borderColor = defaultBorderColor
     }
     
@@ -1566,7 +1585,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         
         if tweakBorderAlpha {
             borderAlpha = realBackgroundAlpha * 1.005 * (self.backgroundAlpha>0 ? 1 : -1)
-            defaultBorderColor = UIColor(white: borderAlpha>0 ? 0.1 : 0.9, alpha: abs(borderAlpha)).cgColor
+            defaultBorderColor = borderColor(alpha: borderAlpha)
             self.layer.borderColor = defaultBorderColor
         }
         
@@ -2098,7 +2117,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
     @objc func setupCmdLabel() {
         setupLabelFonts()
         if let caption = captionLabelText {
-            cmdLabel.attributedText = NSAttributedString(string: caption, attributes: [.foregroundColor: visibilityHelperLabelColor])
+            cmdLabel.attributedText = NSAttributedString(string: caption, attributes: [.foregroundColor: accentColor ?? visibilityHelperLabelColor.withAlphaComponent(0.7)])
+            cmdLabel.font = UIFont.systemFont(ofSize: 10, weight: .heavy)
             cmdLabel.isHidden = false
             return
         }
@@ -2136,7 +2156,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
 
     private func setupLabelFonts() {
-        let baseFontSize: CGFloat
+        var baseFontSize: CGFloat
         let usesCompactCmdLabelLayout = PublicUtils.isIPhone && showCmdStringLabel && canShowCmdLabel
         if usesCompactCmdLabelLayout {
             baseFontSize = self.shape == "round" ? 17 : 15
@@ -2144,6 +2164,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             baseFontSize = self.shape == "round" ? 22 : 19
         }
 
+        if captionLabelText != nil { baseFontSize = 15 } // action name above a small button letter
         let baseFont = UIFont.systemFont(ofSize: baseFontSize,
                                         weight: visibilityHelperMaterial != nil ? .medium : .bold)
         if #available(iOS 13.0, *) {
