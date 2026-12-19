@@ -43,8 +43,11 @@ invisible screen with the [Virtual Display Driver](https://github.com/VirtualDri
        python host/use_virtual_display.py
        powershell -ExecutionPolicy Bypass -File host\virtual-display-off.ps1
 
-While a stream runs, Sunshine switches the invisible screen on and makes it the main screen, so the game opens
-there and the monitor keeps showing the desktop. When the stream ends, Sunshine puts everything back.
+While a stream runs, Sunshine switches the invisible screen on as an extra screen, and `host/launch_on_display.ps1`
+puts the game on it. Your taskbar and windows stay on the monitor. When the stream ends, Sunshine switches it off.
+The game only reads the controller while its window is the active one: clicking another window on the PC pauses
+your input until the game window is active again. The mouse can also slide off the right edge of the monitor onto
+the invisible screen while a stream runs.
 PC sound still goes to the phone during a stream. `python host/use_virtual_display.py --off` goes back to the monitor.
 
 If the monitor ever stays black, start Windows in Safe Mode and remove **Virtual Display Driver** under

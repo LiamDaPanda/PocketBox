@@ -12,6 +12,7 @@ API = "https://localhost:47990/api"
 CREDS = Path(os.environ.get("LOCALAPPDATA", ".")) / "PocketBox" / "sunshine.json"
 XENIA = Path(__file__).resolve().parents[2] / "xenia" / "xenia_canary.exe"
 # Where the game partition can start in an Xbox disc image
+LAUNCHER = Path(__file__).resolve().with_name("launch_on_display.ps1")
 PARTITIONS = (0, 0x2080000, 0xFD90000, 0x18300000)
 
 
@@ -45,7 +46,8 @@ def call(route, body=None):
 def app_entry(iso, xenia, index):
     return {
         "name": title(iso), "index": index, "output": "",
-        "cmd": f'"{xenia}" --fullscreen=true "{iso}"',
+        # The launcher puts the game on the invisible virtual screen when there is one.
+        "cmd": f'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{LAUNCHER}" -Exe "{xenia}" -Iso "{iso}"',
         "working-dir": str(xenia.parent),
         "elevated": False, "auto-detach": False, "wait-all": True, "exit-timeout": 5,
         "exclude-global-prep-cmd": False, "prep-cmd": [], "detached": [], "image-path": "",
@@ -62,7 +64,7 @@ def main():
         assert title("Dante's Inferno (USA, Europe) (En,Fr,Es).iso") == "Dante's Inferno"
         assert title("Halo 3 [NTSC].iso") == "Halo 3"
         e = app_entry(Path("C:/a b/G (EU).iso"), Path("C:/x/xenia_canary.exe"), -1)
-        assert e["name"] == "G" and e["cmd"].count('"') == 4
+        assert e["name"] == "G" and e["cmd"].count('"') == 6 and "launch_on_display.ps1" in e["cmd"]
         return print("ok")
     if not a.xenia.is_file():
         p.error(f"Xenia not found: {a.xenia}")

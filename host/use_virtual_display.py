@@ -3,8 +3,8 @@
     python use_virtual_display.py          (switch on)
     python use_virtual_display.py --off    (stream the real monitor again)
 
-While a stream runs, Sunshine switches the virtual screen on and makes it the main one, so the
-game opens there. When the stream ends, Sunshine puts everything back.
+While a stream runs, Sunshine switches the virtual screen on as an extra screen and launch_on_display.ps1
+puts the game on it. Your windows and taskbar stay on the monitor. When the stream ends, Sunshine switches it off.
 """
 import re, sys
 from pathlib import Path
@@ -32,7 +32,8 @@ def main():
         config.pop(key, None)
     if "--off" not in sys.argv:
         config["output_name"] = virtual_display_id()
-        config["dd_configuration_option"] = "ensure_primary"
+        # Switch it on as an extra screen only. Making it the main screen moves the taskbar and every window onto it.
+        config["dd_configuration_option"] = "ensure_active"
     print(sunshine.call("/config", config))
     try:
         sunshine.call("/restart", {})
